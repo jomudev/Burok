@@ -22,7 +22,7 @@ public class VentanaPrincipal extends JFrame {
     private final JPanel panelContenido = new JPanel(cardLayout);
 
     // Botones de navegación lateral
-    private JButton btnNavDashboard, btnNavEmpresas, btnNavTramites, btnNavSeguimiento, btnNavReportes;
+    private JButton btnNavDashboard, btnNavEmpresas, btnNavTramites, btnNavNuevoTramite, btnNavSeguimiento, btnNavReportes;
 
     // Métricas del Panel Principal
     private final JLabel lblMetricaEmpresas = new JLabel("00");
@@ -31,8 +31,14 @@ public class VentanaPrincipal extends JFrame {
     private final JLabel lblMetricaHoras = new JLabel("00 hrs");
 
     // Tablas principales
-    private DefaultTableModel modelResumenEmpresas, modelEmprendedores, modelEmpresas, modelCatalogo, modelDocumentos, modelSeguimiento, modelLiquidaciones;
-    private JTable tblResumenEmpresas, tblEmprendedores, tblEmpresas, tblCatalogo, tblDocumentos, tblSeguimiento, tblLiquidaciones;
+    private DefaultTableModel modelResumenEmpresas, modelEmprendedores, modelEmpresas, modelCatalogo, modelDocumentos, modelSeguimiento, modelLiquidaciones, modelCatalogoGestion, modelExpTramitesGestion;
+    private JTable tblResumenEmpresas, tblEmprendedores, tblEmpresas, tblCatalogo, tblDocumentos, tblSeguimiento, tblLiquidaciones, tblCatalogoGestion, tblExpTramitesGestion;
+
+    // Gestión de Trámites (Catálogo y Asignación de Cierre)
+    private JTextField txtTramCod, txtTramNombre, txtTramHrsTrad, txtTramHrsBurok, txtTramCosto, txtTramSla;
+    private JComboBox<String> cmbTramEntidad, cmbTramEtapa;
+    private JComboBox<ExpedienteFormalizacion> cmbExpAsignar;
+    private JComboBox<TramiteCatalogo> cmbTramiteAsignar;
 
     // Formularios Emprendedores y Empresas
     private JTextField txtEmpCod, txtEmpNom, txtEmpDni, txtEmpTel, txtEmpCorreo, txtEmpDir;
@@ -84,6 +90,7 @@ public class VentanaPrincipal extends JFrame {
         panelContenido.add(crearVistaDashboard(), "PANEL");
         panelContenido.add(crearVistaMisEmpresas(), "EMPRESAS");
         panelContenido.add(crearVistaTramites(), "TRAMITES");
+        panelContenido.add(crearVistaGestionTramites(), "NUEVO_TRAMITE");
         panelContenido.add(crearVistaSeguimiento(), "SEGUIMIENTO");
         panelContenido.add(crearVistaReportes(), "REPORTES");
 
@@ -136,17 +143,19 @@ public class VentanaPrincipal extends JFrame {
         brand.add(lblSub);
 
         // Navegación
-        JPanel nav = new JPanel(new GridLayout(5, 1, 0, 8));
+        JPanel nav = new JPanel(new GridLayout(6, 1, 0, 8));
         nav.setOpaque(false);
         btnNavDashboard = crearBotonNav("Panel principal", "PANEL");
         btnNavEmpresas = crearBotonNav("Empresas", "EMPRESAS");
         btnNavTramites = crearBotonNav("Trámites y Exp. Único", "TRAMITES");
+        btnNavNuevoTramite = crearBotonNav("Agregar Trámites", "NUEVO_TRAMITE");
         btnNavSeguimiento = crearBotonNav("Seguimiento y SLA", "SEGUIMIENTO");
         btnNavReportes = crearBotonNav("Reportes", "REPORTES");
 
         nav.add(btnNavDashboard);
         nav.add(btnNavEmpresas);
         nav.add(btnNavTramites);
+        nav.add(btnNavNuevoTramite);
         nav.add(btnNavSeguimiento);
         nav.add(btnNavReportes);
 
@@ -195,7 +204,7 @@ public class VentanaPrincipal extends JFrame {
     }
 
     private void mostrarVista(String vistaId, JButton activo) {
-        JButton[] todos = {btnNavDashboard, btnNavEmpresas, btnNavTramites, btnNavSeguimiento, btnNavReportes};
+        JButton[] todos = {btnNavDashboard, btnNavEmpresas, btnNavTramites, btnNavNuevoTramite, btnNavSeguimiento, btnNavReportes};
         for (JButton b : todos) {
             b.setBackground(Color.WHITE);
             b.setForeground(TemaBurok.TEXT_MUTED);
@@ -247,7 +256,7 @@ public class VentanaPrincipal extends JFrame {
         metricas.add(TemaBurok.crearTarjetaMetrica("Empresas registradas", lblMetricaEmpresas, "Registros", TemaBurok.PRIMARY_CONTAINER, TemaBurok.PRIMARY));
         metricas.add(TemaBurok.crearTarjetaMetrica("Trámites pendientes", lblMetricaPendientes, "En cola", TemaBurok.ACCENT_CONTAINER, TemaBurok.ON_ACCENT));
         metricas.add(TemaBurok.crearTarjetaMetrica("Trámites completados", lblMetricaCompletados, "Listos", TemaBurok.SUCCESS_CONTAINER, TemaBurok.ON_SUCCESS));
-        metricas.add(TemaBurok.crearTarjetaMetrica("Horas estimadas Burok", lblMetricaHoras, "tiempo", TemaBurok.PRIMARY_CONTAINER, TemaBurok.HONDURAS_BLUE));
+        metricas.add(TemaBurok.crearTarjetaMetrica("Horas estimadas Burok", lblMetricaHoras, "Tiempo", TemaBurok.PRIMARY_CONTAINER, TemaBurok.HONDURAS_BLUE));
 
         // Tabla de Expedientes de Empresas + Filtro
         JPanel cardTabla = TemaBurok.crearTarjeta(new BorderLayout(0, 12));
@@ -660,20 +669,27 @@ public class VentanaPrincipal extends JFrame {
 
     private void refrescarCatalogo() throws SQLException {
         modelCatalogo.setRowCount(0);
+        modelCatalogoGestion.setRowCount(0);
+        cmbTramiteAsignar.removeAllItems();
         for (TramiteCatalogo t : controlador.listarCatalogoTramites()) {
             modelCatalogo.addRow(new Object[]{t.getCodigo(), t.getEntidad(), t.getEtapa(), t.getNombre(), t.getHorasTradicionales(), t.getHorasBurok(), String.format("L. %,.2f", t.getCostoOficialLps()), t.getPlazoSlaDias()});
+            modelCatalogoGestion.addRow(new Object[]{t.getCodigo(), t.getEtapa(), t.getEntidad(), t.getNombre(), String.format("L. %,.2f", t.getCostoOficialLps()), t.getPlazoSlaDias()});
+            cmbTramiteAsignar.addItem(t);
         }
     }
 
     private void refrescarExpedientes() throws SQLException {
         cmbExpSeguimiento.removeAllItems();
         cmbExpLiquidar.removeAllItems();
+        cmbExpAsignar.removeAllItems();
         for (ExpedienteFormalizacion exp : controlador.listarExpedientes()) {
             cmbExpSeguimiento.addItem(exp);
             cmbExpLiquidar.addItem(exp);
+            cmbExpAsignar.addItem(exp);
         }
         refrescarVistaTramitesPorEmpresa();
         refrescarTablaSeguimiento();
+        refrescarTablaTramitesExpedienteGestion();
         actualizarResumenLiquidacion();
     }
 
@@ -972,6 +988,166 @@ public class VentanaPrincipal extends JFrame {
             mostrarError("Ingrese un monto válido en Lempiras.");
         } catch (Exception ex) {
             mostrarError(ex.getMessage());
+        }
+    }
+
+    // GESTIÓN DE TRÁMITES Y CIERRE DE OPERACIONES
+    private JPanel crearVistaGestionTramites() {
+        JPanel p = new JPanel(new BorderLayout(0, 14));
+        p.setOpaque(false);
+
+        JLabel tit = new JLabel("Gestión de Trámites y Simulación de Cierre de Operaciones");
+        tit.setFont(TemaBurok.FONT_HEADLINE);
+        tit.setForeground(TemaBurok.PRIMARY);
+        p.add(tit, BorderLayout.NORTH);
+
+        JPanel grid = new JPanel(new GridLayout(1, 2, 16, 0));
+        grid.setOpaque(false);
+
+        // Panel Izquierdo: Registrar nuevo trámite en catálogo
+        JPanel cardCat = TemaBurok.crearTarjeta(new BorderLayout(0, 10));
+        JPanel formTram = new JPanel(new GridLayout(8, 2, 8, 6));
+        formTram.setOpaque(false);
+        txtTramCod = new JTextField("TR-07");
+        cmbTramEntidad = new JComboBox<>(new String[]{"SAR Honduras", "Alcaldía Municipal", "Notariado & IP", "Alcaldía & Bomberos", "MiAmbiente", "ARSA"});
+        cmbTramEtapa = new JComboBox<>(new String[]{"Cierre", "Apertura", "Funcionamiento"});
+        txtTramNombre = new JTextField();
+        txtTramHrsTrad = new JTextField("120");
+        txtTramHrsBurok = new JTextField("12");
+        txtTramCosto = new JTextField("350.00");
+        txtTramSla = new JTextField("10");
+
+        formTram.add(new JLabel("Código Trámite:")); formTram.add(txtTramCod);
+        formTram.add(new JLabel("Entidad:")); formTram.add(cmbTramEntidad);
+        formTram.add(new JLabel("Etapa:")); formTram.add(cmbTramEtapa);
+        formTram.add(new JLabel("Nombre del Trámite:")); formTram.add(txtTramNombre);
+        formTram.add(new JLabel("Horas Tradicionales:")); formTram.add(txtTramHrsTrad);
+        formTram.add(new JLabel("Horas Burok:")); formTram.add(txtTramHrsBurok);
+        formTram.add(new JLabel("Costo Oficial (L.):")); formTram.add(txtTramCosto);
+        formTram.add(new JLabel("Plazo SLA (Días):")); formTram.add(txtTramSla);
+
+        JPanel accTram = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
+        accTram.setOpaque(false);
+        JButton btnGuardarTram = TemaBurok.crearBotonPrimario("Guardar en Catálogo");
+        JButton btnPlantillaCierre = TemaBurok.crearBotonSecundario("Cargar Plantilla Cierre");
+        btnGuardarTram.addActionListener(e -> registrarTramiteCatalogoUI());
+        btnPlantillaCierre.addActionListener(e -> cargarPlantillaCierreUI());
+        accTram.add(btnGuardarTram);
+        accTram.add(btnPlantillaCierre);
+
+        JPanel topCat = new JPanel(new BorderLayout(0, 8));
+        topCat.setOpaque(false);
+        JLabel l1 = new JLabel("1. Agregar Trámite al Catálogo");
+        l1.setFont(TemaBurok.FONT_TITLE);
+        l1.setForeground(TemaBurok.PRIMARY);
+        topCat.add(l1, BorderLayout.NORTH);
+        topCat.add(formTram, BorderLayout.CENTER);
+        topCat.add(accTram, BorderLayout.SOUTH);
+
+        modelCatalogoGestion = new DefaultTableModel(new String[]{"Código", "Etapa", "Entidad", "Trámite", "Costo (L.)", "SLA"}, 0) {
+            @Override public boolean isCellEditable(int r, int c) { return false; }
+        };
+        tblCatalogoGestion = new JTable(modelCatalogoGestion);
+        TemaBurok.estilizarTabla(tblCatalogoGestion);
+        cardCat.add(topCat, BorderLayout.NORTH);
+        cardCat.add(new JScrollPane(tblCatalogoGestion), BorderLayout.CENTER);
+
+        // Panel Derecho: Asignar trámite a un expediente para simular cierre/etapa
+        JPanel cardAsig = TemaBurok.crearTarjeta(new BorderLayout(0, 10));
+        JPanel formAsig = new JPanel(new GridLayout(3, 2, 8, 8));
+        formAsig.setOpaque(false);
+        cmbExpAsignar = new JComboBox<>();
+        cmbExpAsignar.addActionListener(e -> refrescarTablaTramitesExpedienteGestion());
+        cmbTramiteAsignar = new JComboBox<>();
+        JButton btnAsignarTram = TemaBurok.crearBotonPrimario("Agregar Trámite al Expediente");
+        btnAsignarTram.addActionListener(e -> asignarTramiteExpedienteUI());
+
+        formAsig.add(new JLabel("Expediente:")); formAsig.add(cmbExpAsignar);
+        formAsig.add(new JLabel("Trámite a Asignar:")); formAsig.add(cmbTramiteAsignar);
+        formAsig.add(new JLabel("")); formAsig.add(btnAsignarTram);
+
+        JPanel topAsig = new JPanel(new BorderLayout(0, 8));
+        topAsig.setOpaque(false);
+        JLabel l2 = new JLabel("2. Asignar Trámite a Expediente");
+        l2.setFont(TemaBurok.FONT_TITLE);
+        l2.setForeground(TemaBurok.PRIMARY);
+        topAsig.add(l2, BorderLayout.NORTH);
+        topAsig.add(formAsig, BorderLayout.CENTER);
+
+        modelExpTramitesGestion = new DefaultTableModel(new String[]{"Código", "Etapa", "Trámite", "Estado"}, 0) {
+            @Override public boolean isCellEditable(int r, int c) { return false; }
+        };
+        tblExpTramitesGestion = new JTable(modelExpTramitesGestion);
+        TemaBurok.estilizarTabla(tblExpTramitesGestion);
+        cardAsig.add(topAsig, BorderLayout.NORTH);
+        cardAsig.add(new JScrollPane(tblExpTramitesGestion), BorderLayout.CENTER);
+
+        grid.add(cardCat);
+        grid.add(cardAsig);
+        p.add(grid, BorderLayout.CENTER);
+        return p;
+    }
+
+    private void cargarPlantillaCierreUI() {
+        txtTramCod.setText("TR-07");
+        cmbTramEntidad.setSelectedItem("SAR Honduras");
+        cmbTramEtapa.setSelectedItem("Cierre");
+        txtTramNombre.setText("Cancelación de RTN y Cierre de Operaciones");
+        txtTramHrsTrad.setText("120");
+        txtTramHrsBurok.setText("12");
+        txtTramCosto.setText("350.00");
+        txtTramSla.setText("10");
+    }
+
+    private void registrarTramiteCatalogoUI() {
+        try {
+            int hrsTrad = Integer.parseInt(txtTramHrsTrad.getText().trim());
+            int hrsBurok = Integer.parseInt(txtTramHrsBurok.getText().trim());
+            double costo = Double.parseDouble(txtTramCosto.getText().trim());
+            int sla = Integer.parseInt(txtTramSla.getText().trim());
+
+            controlador.registrarTramiteCatalogo(
+                    txtTramCod.getText(),
+                    (String) cmbTramEntidad.getSelectedItem(),
+                    (String) cmbTramEtapa.getSelectedItem(),
+                    txtTramNombre.getText(),
+                    hrsTrad, hrsBurok, costo, sla
+            );
+            cargarTodosLosDatos();
+            JOptionPane.showMessageDialog(this, "Trámite guardado en el catálogo de SQL Server.");
+        } catch (NumberFormatException ex) {
+            mostrarError("Horas, costo y plazo SLA deben ser valores numéricos válidos.");
+        } catch (Exception ex) {
+            mostrarError(ex.getMessage());
+        }
+    }
+
+    private void asignarTramiteExpedienteUI() {
+        ExpedienteFormalizacion exp = (ExpedienteFormalizacion) cmbExpAsignar.getSelectedItem();
+        TramiteCatalogo tram = (TramiteCatalogo) cmbTramiteAsignar.getSelectedItem();
+        if (exp == null || tram == null) return;
+        try {
+            controlador.agregarTramiteAExpediente(exp, tram);
+            cargarTodosLosDatos();
+            JOptionPane.showMessageDialog(this,
+                    "Trámite " + tram.getCodigo() + " (" + tram.getEtapa() + ") agregado al expediente " + exp.getNumeroExpediente() + ".");
+        } catch (Exception ex) {
+            mostrarError(ex.getMessage());
+        }
+    }
+
+    private void refrescarTablaTramitesExpedienteGestion() {
+        if (modelExpTramitesGestion == null || cmbExpAsignar == null) return;
+        ExpedienteFormalizacion exp = (ExpedienteFormalizacion) cmbExpAsignar.getSelectedItem();
+        modelExpTramitesGestion.setRowCount(0);
+        if (exp == null) return;
+        for (DetalleTramiteExpediente d : exp.getTramites()) {
+            modelExpTramitesGestion.addRow(new Object[]{
+                    d.getTramite().getCodigo(),
+                    d.getTramite().getEtapa(),
+                    d.getTramite().getNombre(),
+                    d.getEstado().getEtiqueta()
+            });
         }
     }
 

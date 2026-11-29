@@ -182,6 +182,9 @@ public class BurokControlador {
         exp.getTramites().add(new DetalleTramiteExpediente(0, tramite, 0, EstadoTramite.PENDIENTE, false));
         exp.setHorasTradicionalesEst(exp.getHorasTradicionalesEst() + tramite.getHorasTradicionales());
         exp.setHorasBurokEst(exp.getHorasBurokEst() + tramite.getHorasBurok());
+        if (exp.getEstadoGlobal() == EstadoTramite.APROBADO) {
+            exp.setEstadoGlobal(EstadoTramite.EN_REVISION);
+        }
         expedienteDAO.actualizar(exp);
     }
 
