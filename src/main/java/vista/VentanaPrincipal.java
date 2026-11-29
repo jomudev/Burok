@@ -1029,11 +1029,8 @@ public class VentanaPrincipal extends JFrame {
         JPanel accTram = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         accTram.setOpaque(false);
         JButton btnGuardarTram = TemaBurok.crearBotonPrimario("Guardar en Catálogo");
-        JButton btnPlantillaCierre = TemaBurok.crearBotonSecundario("Cargar Plantilla Cierre");
         btnGuardarTram.addActionListener(e -> registrarTramiteCatalogoUI());
-        btnPlantillaCierre.addActionListener(e -> cargarPlantillaCierreUI());
         accTram.add(btnGuardarTram);
-        accTram.add(btnPlantillaCierre);
 
         JPanel topCat = new JPanel(new BorderLayout(0, 8));
         topCat.setOpaque(false);
@@ -1086,17 +1083,6 @@ public class VentanaPrincipal extends JFrame {
         grid.add(cardAsig);
         p.add(grid, BorderLayout.CENTER);
         return p;
-    }
-
-    private void cargarPlantillaCierreUI() {
-        txtTramCod.setText("TR-07");
-        cmbTramEntidad.setSelectedItem("SAR Honduras");
-        cmbTramEtapa.setSelectedItem("Cierre");
-        txtTramNombre.setText("Cancelación de RTN y Cierre de Operaciones");
-        txtTramHrsTrad.setText("120");
-        txtTramHrsBurok.setText("12");
-        txtTramCosto.setText("350.00");
-        txtTramSla.setText("10");
     }
 
     private void registrarTramiteCatalogoUI() {
