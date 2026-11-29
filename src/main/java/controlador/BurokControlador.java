@@ -88,6 +88,10 @@ public class BurokControlador {
         return empresaDAO.deshacerUltimoRegistro();
     }
 
+    public void eliminarEmpresa(String codigo) throws SQLException {
+        empresaDAO.eliminar(codigo);
+    }
+
     // --- MÓDULO 3: CATÁLOGO DE TRÁMITES ---
     public List<TramiteCatalogo> listarCatalogoTramites() throws SQLException {
         return tramiteDAO.obtenerTodos();
@@ -104,6 +108,10 @@ public class BurokControlador {
             throw new IllegalArgumentException("El código de trámite ya existe: " + codigo);
         }
         tramiteDAO.guardar(new TramiteCatalogo(codigo.trim(), entidad, etapa, nombre.trim(), hrsTrad, hrsBurok, costoLps, slaDias));
+    }
+
+    public void eliminarTramiteCatalogo(String codigo) throws SQLException {
+        tramiteDAO.eliminar(codigo);
     }
 
     // --- MÓDULO 4: EXPEDIENTE ÚNICO DIGITAL ---
@@ -185,6 +193,23 @@ public class BurokControlador {
         if (exp.getEstadoGlobal() == EstadoTramite.APROBADO) {
             exp.setEstadoGlobal(EstadoTramite.EN_REVISION);
         }
+        expedienteDAO.actualizar(exp);
+    }
+
+    public void quitarTramiteDeExpediente(ExpedienteFormalizacion exp, String codigoTramite) throws SQLException {
+        DetalleTramiteExpediente objetivo = null;
+        for (DetalleTramiteExpediente d : exp.getTramites()) {
+            if (d.getTramite().getCodigo().equalsIgnoreCase(codigoTramite)) {
+                objetivo = d;
+                break;
+            }
+        }
+        if (objetivo == null) {
+            throw new IllegalArgumentException("El trámite " + codigoTramite + " no se encuentra en el expediente.");
+        }
+        exp.getTramites().remove(objetivo);
+        exp.setHorasTradicionalesEst(Math.max(0, exp.getHorasTradicionalesEst() - objetivo.getTramite().getHorasTradicionales()));
+        exp.setHorasBurokEst(Math.max(0, exp.getHorasBurokEst() - objetivo.getTramite().getHorasBurok()));
         expedienteDAO.actualizar(exp);
     }
 

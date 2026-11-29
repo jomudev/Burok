@@ -27,6 +27,7 @@ public class ConexionSQLServer {
             Connection conn = obtenerConexion();
             return conn != null && !conn.isClosed();
         } catch (SQLException e) {
+            System.err.println("");
             return false;
         }
     }

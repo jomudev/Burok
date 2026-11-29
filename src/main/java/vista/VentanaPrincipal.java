@@ -345,10 +345,13 @@ public class VentanaPrincipal extends JFrame {
         accEmp.setOpaque(false);
         JButton btnGuardarEmp = TemaBurok.crearBotonPrimario("Registrar Emprendedor");
         JButton btnUndoEmp = TemaBurok.crearBotonSecundario("Deshacer (Undo)");
+        JButton btnEliminarEmp = TemaBurok.crearBotonPeligro("Eliminar");
         btnGuardarEmp.addActionListener(e -> registrarEmprendedorUI());
         btnUndoEmp.addActionListener(e -> deshacerEmprendedorUI());
+        btnEliminarEmp.addActionListener(e -> eliminarEmprendedorUI());
         accEmp.add(btnGuardarEmp);
         accEmp.add(btnUndoEmp);
+        accEmp.add(btnEliminarEmp);
 
         JPanel topEmp = new JPanel(new BorderLayout(0, 8));
         topEmp.setOpaque(false);
@@ -399,10 +402,13 @@ public class VentanaPrincipal extends JFrame {
         accPym.setOpaque(false);
         JButton btnGuardarPym = TemaBurok.crearBotonPrimario("Registrar Empresa");
         JButton btnUndoPym = TemaBurok.crearBotonSecundario("Deshacer (Undo)");
+        JButton btnEliminarPym = TemaBurok.crearBotonPeligro("Eliminar");
         btnGuardarPym.addActionListener(e -> registrarEmpresaUI());
         btnUndoPym.addActionListener(e -> deshacerEmpresaUI());
+        btnEliminarPym.addActionListener(e -> eliminarEmpresaUI());
         accPym.add(btnGuardarPym);
         accPym.add(btnUndoPym);
+        accPym.add(btnEliminarPym);
 
         JPanel topPym = new JPanel(new BorderLayout(0, 8));
         topPym.setOpaque(false);
@@ -1029,8 +1035,11 @@ public class VentanaPrincipal extends JFrame {
         JPanel accTram = new JPanel(new FlowLayout(FlowLayout.LEFT, 8, 0));
         accTram.setOpaque(false);
         JButton btnGuardarTram = TemaBurok.crearBotonPrimario("Guardar en Catálogo");
+        JButton btnEliminarTramCat = TemaBurok.crearBotonPeligro("Eliminar del Catálogo");
         btnGuardarTram.addActionListener(e -> registrarTramiteCatalogoUI());
+        btnEliminarTramCat.addActionListener(e -> eliminarTramiteCatalogoUI());
         accTram.add(btnGuardarTram);
+        accTram.add(btnEliminarTramCat);
 
         JPanel topCat = new JPanel(new BorderLayout(0, 8));
         topCat.setOpaque(false);
@@ -1076,8 +1085,11 @@ public class VentanaPrincipal extends JFrame {
         };
         tblExpTramitesGestion = new JTable(modelExpTramitesGestion);
         TemaBurok.estilizarTabla(tblExpTramitesGestion);
+        JButton btnQuitarTramExp = TemaBurok.crearBotonPeligro("Quitar Trámite Seleccionado");
+        btnQuitarTramExp.addActionListener(e -> quitarTramiteExpedienteUI());
         cardAsig.add(topAsig, BorderLayout.NORTH);
         cardAsig.add(new JScrollPane(tblExpTramitesGestion), BorderLayout.CENTER);
+        cardAsig.add(btnQuitarTramExp, BorderLayout.SOUTH);
 
         grid.add(cardCat);
         grid.add(cardAsig);
@@ -1134,6 +1146,87 @@ public class VentanaPrincipal extends JFrame {
                     d.getTramite().getNombre(),
                     d.getEstado().getEtiqueta()
             });
+        }
+    }
+
+    private void eliminarEmprendedorUI() {
+        int fila = tblEmprendedores.getSelectedRow();
+        if (fila < 0) {
+            mostrarError("Seleccione un emprendedor de la tabla para eliminar.");
+            return;
+        }
+        String codigo = (String) modelEmprendedores.getValueAt(fila, 0);
+        int opt = JOptionPane.showConfirmDialog(this,
+                "¿Eliminar al emprendedor " + codigo + " y sus empresas asociadas?",
+                "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
+        if (opt != JOptionPane.YES_OPTION) return;
+        try {
+            controlador.eliminarEmprendedor(codigo);
+            cargarTodosLosDatos();
+            JOptionPane.showMessageDialog(this, "Emprendedor " + codigo + " eliminado.");
+        } catch (SQLException ex) {
+            mostrarError("No se pudo eliminar el emprendedor: " + ex.getMessage());
+        }
+    }
+
+    private void eliminarEmpresaUI() {
+        int fila = tblEmpresas.getSelectedRow();
+        if (fila < 0) {
+            mostrarError("Seleccione una empresa de la tabla para eliminar.");
+            return;
+        }
+        String codigo = (String) modelEmpresas.getValueAt(fila, 0);
+        int opt = JOptionPane.showConfirmDialog(this,
+                "¿Eliminar la empresa " + codigo + " y sus expedientes asociados?",
+                "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
+        if (opt != JOptionPane.YES_OPTION) return;
+        try {
+            controlador.eliminarEmpresa(codigo);
+            cargarTodosLosDatos();
+            JOptionPane.showMessageDialog(this, "Empresa " + codigo + " eliminada.");
+        } catch (SQLException ex) {
+            mostrarError("No se pudo eliminar la empresa: " + ex.getMessage());
+        }
+    }
+
+    private void eliminarTramiteCatalogoUI() {
+        int fila = tblCatalogoGestion.getSelectedRow();
+        if (fila < 0) {
+            mostrarError("Seleccione un trámite del catálogo para eliminar.");
+            return;
+        }
+        String codigo = (String) modelCatalogoGestion.getValueAt(fila, 0);
+        int opt = JOptionPane.showConfirmDialog(this,
+                "¿Eliminar el trámite " + codigo + " del catálogo?",
+                "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
+        if (opt != JOptionPane.YES_OPTION) return;
+        try {
+            controlador.eliminarTramiteCatalogo(codigo);
+            cargarTodosLosDatos();
+            JOptionPane.showMessageDialog(this, "Trámite " + codigo + " eliminado del catálogo.");
+        } catch (SQLException ex) {
+            mostrarError("No se puede eliminar " + codigo + " porque está asignado a uno o más expedientes.");
+        }
+    }
+
+    private void quitarTramiteExpedienteUI() {
+        ExpedienteFormalizacion exp = (ExpedienteFormalizacion) cmbExpAsignar.getSelectedItem();
+        int fila = tblExpTramitesGestion.getSelectedRow();
+        if (exp == null || fila < 0) {
+            mostrarError("Seleccione un trámite de la tabla del expediente para quitar.");
+            return;
+        }
+        String codigoTram = (String) modelExpTramitesGestion.getValueAt(fila, 0);
+        int opt = JOptionPane.showConfirmDialog(this,
+                "¿Quitar el trámite " + codigoTram + " del expediente " + exp.getNumeroExpediente() + "?",
+                "Confirmar eliminación", JOptionPane.YES_NO_OPTION);
+        if (opt != JOptionPane.YES_OPTION) return;
+        try {
+            controlador.quitarTramiteDeExpediente(exp, codigoTram);
+            cargarTodosLosDatos();
+            JOptionPane.showMessageDialog(this, "Trámite " + codigoTram + " quitado del expediente " + exp.getNumeroExpediente() + ".");
+        } catch (Exception ex) {
+            mostrarError(ex.getMessage());
         }
     }
 

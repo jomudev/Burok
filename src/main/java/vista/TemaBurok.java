@@ -43,7 +43,6 @@ public class TemaBurok {
     public static final Font FONT_TITLE = new Font("SansSerif", Font.BOLD, 15);
     public static final Font FONT_BODY = new Font("SansSerif", Font.PLAIN, 13);
     public static final Font FONT_LABEL = new Font("SansSerif", Font.BOLD, 12);
-    public static final Font FONT_CODE = new Font("Monospaced", Font.BOLD, 12);
 
     public static JPanel crearTarjeta(LayoutManager layout) {
         JPanel p = new JPanel(layout) {
@@ -108,6 +107,17 @@ public class TemaBurok {
         JButton btn = new JButton(texto);
         btn.setBackground(PRIMARY_CONTAINER);
         btn.setForeground(PRIMARY);
+        btn.setFont(FONT_LABEL);
+        btn.setFocusPainted(false);
+        btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
+        btn.setBorder(new EmptyBorder(9, 16, 9, 16));
+        return btn;
+    }
+
+    public static JButton crearBotonPeligro(String texto) {
+        JButton btn = new JButton(texto);
+        btn.setBackground(DANGER_CONTAINER);
+        btn.setForeground(DANGER);
         btn.setFont(FONT_LABEL);
         btn.setFocusPainted(false);
         btn.setCursor(Cursor.getPredefinedCursor(Cursor.HAND_CURSOR));
